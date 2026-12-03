@@ -13,6 +13,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QImage>
 #include <QInputDialog>
 #include <QSpinBox>
 #include <QEvent>
@@ -61,9 +62,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), m_tabs(new QTabWi
 
     auto *header = addToolBar(tr("Document"));
     header->setMovable(false);
-    auto *titleIcon = new QLabel(this);
-    titleIcon->setPixmap(QPixmap(":/scroll.png").scaled(42, 42, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    header->addWidget(titleIcon);
+    m_titleIcon = new QLabel(this);
+    m_titleIcon->setObjectName("scrollTitleIcon");
+    header->addWidget(m_titleIcon);
     auto *title = new QLabel(tr("Scroll"), this);
     QFont titleFont = title->font();
     titleFont.setBold(true);
@@ -111,7 +112,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), m_tabs(new QTabWi
         layout->setSpacing(10);
 
         auto *icon = new QLabel;
-        icon->setPixmap(qApp->windowIcon().pixmap(72, 72));
+        icon->setObjectName("scrollAboutIcon");
+        icon->setPixmap(themedIcon(72));
         layout->addWidget(icon);
         auto *heading = new QLabel(tr("Scroll %1").arg(qApp->applicationVersion()));
         QFont font = heading->font();
@@ -319,19 +321,40 @@ void MainWindow::refreshStatus() {
     m_path->setToolTip(edit->filePath());
     m_status->setText(tr("%1 · %2 · %3   |   Ln %4, Col %5   |   %6 lines · %7 chars").arg(edit->hasBom() ? tr("UTF-8 BOM") : tr("UTF-8"), edit->lineEnding(), edit->language()).arg(edit->textCursor().blockNumber() + 1).arg(edit->textCursor().positionInBlock() + 1).arg(edit->blockCount()).arg(edit->document()->characterCount() - 1));
 }
+QPixmap MainWindow::themedIcon(int size) const {
+    const QImage source(":/scroll.png");
+    if (source.isNull()) return {};
+    const qreal dpr = devicePixelRatioF();
+    const int px = qMax(1, qRound(size * dpr));
+    const QImage scaled = source.scaled(px, px, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QImage tinted(scaled.size(), QImage::Format_ARGB32_Premultiplied);
+    tinted.fill(Qt::transparent);
+    QPainter painter(&tinted);
+    painter.drawImage(0, 0, scaled);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(tinted.rect(), m_theme.foreground());
+    painter.end();
+    QPixmap pixmap = QPixmap::fromImage(tinted);
+    pixmap.setDevicePixelRatio(dpr);
+    return pixmap;
+}
+
 void MainWindow::applyTheme() {
     QPalette p = palette();
-    p.setColor(QPalette::Window, m_theme.background());
+    // Match Omarchy's Qt palette convention: content/editor views sit on
+    // background, and the surrounding window chrome sits on dark_background.
+    p.setColor(QPalette::Window, m_theme.panel());
     p.setColor(QPalette::WindowText, m_theme.foreground());
-    p.setColor(QPalette::Base, m_theme.panel());
+    p.setColor(QPalette::Base, m_theme.background());
     p.setColor(QPalette::AlternateBase, m_theme.surface());
     p.setColor(QPalette::Text, m_theme.foreground());
-    p.setColor(QPalette::Button, m_theme.surface());
+    p.setColor(QPalette::Button, m_theme.isLight() ? m_theme.background() : m_theme.surface());
     p.setColor(QPalette::ButtonText, m_theme.foreground());
     p.setColor(QPalette::Highlight, m_theme.selection());
     p.setColor(QPalette::HighlightedText, m_theme.foreground());
-    p.setColor(QPalette::ToolTipBase, m_theme.panel());
+    p.setColor(QPalette::ToolTipBase, m_theme.background());
     p.setColor(QPalette::ToolTipText, m_theme.foreground());
+    p.setColor(QPalette::PlaceholderText, m_theme.mutedForeground());
     p.setColor(QPalette::Link, m_theme.accent());
     p.setColor(QPalette::LinkVisited, m_theme.accent());
     p.setColor(QPalette::Disabled, QPalette::WindowText, m_theme.mutedForeground());
@@ -343,6 +366,9 @@ void MainWindow::applyTheme() {
     qApp->setPalette(p);
     qApp->setPalette(p, "QMenu");
     setPalette(p);
+    if (m_titleIcon) m_titleIcon->setPixmap(themedIcon(42));
+    const QPixmap appIcon = themedIcon(64);
+    if (!appIcon.isNull()) setWindowIcon(QIcon(appIcon));
     qApp->setStyleSheet(QString(
         "QWidget { font-size: 13px; } "
         "QPushButton, QLineEdit, QComboBox { padding: 7px 10px; border: 1px solid %1; border-radius: 6px; } "
@@ -351,7 +377,7 @@ void MainWindow::applyTheme() {
         "QHeaderView::section { background: %4; padding: 8px; border: none; border-bottom: 1px solid %1; } "
         "QTableWidget::item { padding: 5px; } QTableWidget::item:selected { background: %5; } "
         "QTabBar::tab { padding: 7px 10px; border: 1px solid transparent; } "
-        "QTabBar::tab:selected { border-color: %1; border-bottom-color: %2; } "
+        "QTabBar::tab:selected { background: %7; border-color: %1; border-bottom-color: %2; } "
         "QToolButton#scrollTabClose { color: %6; background: transparent; border: none; border-radius: 4px; padding: 0; font-size: 16px; } "
         "QToolButton#scrollTabClose:hover { color: %2; background: %5; } "
         "QMenu { border: 1px solid %1; padding: 4px; } "
@@ -359,7 +385,8 @@ void MainWindow::applyTheme() {
         "QMenu::item:selected { background: %5; }")
         .arg(m_theme.surface().name(), m_theme.accent().name(),
              m_theme.mutedForeground().name(), m_theme.surface().name(),
-             m_theme.selection().name(), m_theme.foreground().name()));
+             m_theme.selection().name(), m_theme.foreground().name(),
+             m_theme.background().name()));
 }
 void MainWindow::applySettings() {
     m_tabs->tabBar()->setVisible(m_settings.tabsEnabled());

@@ -39,6 +39,7 @@ private:
     void refreshTab(CodeEditor *editor);
     void refreshStatus();
     void applyTheme();
+    QPixmap themedIcon(int size) const;
     void showFind();
     bool checkExternalChange(CodeEditor *editor);
     bool m_checkingExternal = false;
@@ -47,6 +48,7 @@ private:
     Theme m_theme;
     Settings m_settings;
     QTabWidget *m_tabs;
+    QLabel *m_titleIcon = nullptr;
     QLabel *m_path;
     QLabel *m_status;
     QPushButton *m_wrap;

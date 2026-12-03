@@ -150,11 +150,13 @@ void CodeEditor::keyPressEvent(QKeyEvent *event) {
 
 void CodeEditor::applyTheme() {
     QPalette colors = palette();
-    colors.setColor(QPalette::Base, m_theme->panel());
+    colors.setColor(QPalette::Window, m_theme->panel());
+    colors.setColor(QPalette::Base, m_theme->background());
     colors.setColor(QPalette::Text, m_theme->foreground());
     colors.setColor(QPalette::Highlight, m_theme->selection());
     colors.setColor(QPalette::HighlightedText, m_theme->foreground());
     setPalette(colors);
+    viewport()->setPalette(colors);
     for (auto &entry : m_highlighted) entry.revision = -1;
     viewport()->update();
     m_gutter->update();
@@ -182,7 +184,7 @@ void CodeEditor::resizeEvent(QResizeEvent *event) {
 }
 void CodeEditor::paintGutter(QPaintEvent *event) {
     QPainter painter(m_gutter);
-    painter.fillRect(event->rect(), m_theme->background());
+    painter.fillRect(event->rect(), m_theme->panel());
     painter.setPen(m_theme->mutedForeground());
     for (QTextBlock block = firstVisibleBlock(); block.isValid(); block = block.next()) {
         const QRectF bounds = blockBoundingGeometry(block).translated(contentOffset());

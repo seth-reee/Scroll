@@ -14,9 +14,10 @@ class Theme : public QObject {
     Q_PROPERTY(QColor accent READ accent NOTIFY changed)
     Q_PROPERTY(QColor selection READ selection NOTIFY changed)
     Q_PROPERTY(QString name READ name NOTIFY changed)
+    Q_PROPERTY(bool light READ isLight NOTIFY changed)
 
 public:
-    explicit Theme(QObject *parent = nullptr);
+    explicit Theme(QObject *parent = nullptr, const QString &stateDir = {});
     QColor background() const { return m_background; }
     QColor panel() const { return m_panel; }
     QColor surface() const { return m_surface; }
@@ -25,6 +26,7 @@ public:
     QColor accent() const { return m_accent; }
     QColor selection() const { return m_selection; }
     QString name() const { return m_name; }
+    bool isLight() const { return m_background.lightnessF() >= 0.5; }
 
     Q_INVOKABLE void reload();
 
@@ -33,14 +35,16 @@ signals:
 
 private:
     void watchFiles();
+    QString stateBaseDir() const;
     QString statePath(const QString &file) const;
+    QString m_stateDir;
     QColor m_background{"#121212"};
-    QColor m_panel{"#121212"};
+    QColor m_panel{"#0d0d0d"};
     QColor m_surface{"#1e1e1e"};
     QColor m_foreground{"#bebebe"};
     QColor m_mutedForeground{"#555555"};
     QColor m_accent{"#e68e0d"};
-    QColor m_selection{"#333333"};
+    QColor m_selection{"#2a2a2a"};
     QString m_name{"Omarchy"};
     QFileSystemWatcher m_watcher;
 };

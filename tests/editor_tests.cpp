@@ -4,9 +4,14 @@
 #include "theme.h"
 #include <QAction>
 #include <QApplication>
+#include <QDialog>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QImage>
+#include <QLabel>
 #include <QMessageBox>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QTabBar>
@@ -94,6 +99,105 @@ private slots:
         });
         QVERIFY(!window.closeTab(0));
         QVERIFY(inspected);
+    }
+
+    void lightThemeUsesBackgroundForEditorAndTintsIcons() {
+        QTemporaryDir themeDir;
+        QVERIFY(QDir(themeDir.path()).mkpath("theme"));
+        const QString colorsPath = themeDir.filePath("theme/colors.toml");
+        auto writeColors = [&](const QByteArray &toml) {
+            QFile out(colorsPath);
+            QVERIFY(out.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            QCOMPARE(out.write(toml), toml.size());
+        };
+        auto opaqueSampleColor = [](const QPixmap &pixmap) {
+            const QImage image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
+            int bestAlpha = 0;
+            QColor best;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const QColor c = image.pixelColor(x, y);
+                    if (c.alpha() > bestAlpha) {
+                        bestAlpha = c.alpha();
+                        best = QColor(c.red(), c.green(), c.blue());
+                    }
+                }
+            }
+            return bestAlpha >= 200 ? best : QColor();
+        };
+
+        writeColors(
+            "mode = \"light\"\n"
+            "background = \"#ffffff\"\n"
+            "dark_background = \"#e0e0e0\"\n"
+            "lighter_background = \"#c0c0c0\"\n"
+            "foreground = \"#101010\"\n"
+            "dark_foreground = \"#666666\"\n"
+            "accent = \"#1e66f5\"\n"
+            "selection = \"#ccd0da\"\n");
+
+        const QByteArray oldThemeDir = qgetenv("SCROLL_THEME_DIR");
+        qputenv("SCROLL_THEME_DIR", themeDir.path().toUtf8());
+        auto restoreEnv = qScopeGuard([&] {
+            if (oldThemeDir.isNull()) qunsetenv("SCROLL_THEME_DIR");
+            else qputenv("SCROLL_THEME_DIR", oldThemeDir);
+        });
+
+        TestWindow window;
+        window.show();
+        QCOMPARE(window.editor()->palette().color(QPalette::Base), QColor("#ffffff"));
+        QCOMPARE(window.palette().color(QPalette::Window), QColor("#e0e0e0"));
+        QCOMPARE(qApp->palette().color(QPalette::Base), QColor("#ffffff"));
+        QCOMPARE(qApp->palette().color(QPalette::Window), QColor("#e0e0e0"));
+
+        auto *titleIcon = window.findChild<QLabel *>("scrollTitleIcon");
+        QVERIFY(titleIcon);
+        QVERIFY(!titleIcon->pixmap().isNull());
+        QCOMPARE(opaqueSampleColor(titleIcon->pixmap()), QColor("#101010"));
+
+        bool inspectedAbout = false;
+        QAction *aboutAction = nullptr;
+        for (auto *action : window.actions()) {
+            if (action->text() == "About Scroll") { aboutAction = action; break; }
+        }
+        QVERIFY(aboutAction);
+        QTimer::singleShot(0, &window, [&] {
+            for (QWidget *widget : QApplication::topLevelWidgets()) {
+                auto *dialog = qobject_cast<QDialog *>(widget);
+                if (!dialog || dialog->windowTitle() != "About Scroll") continue;
+                auto *aboutIcon = dialog->findChild<QLabel *>("scrollAboutIcon");
+                QVERIFY(aboutIcon);
+                QVERIFY(!aboutIcon->pixmap().isNull());
+                QCOMPARE(opaqueSampleColor(aboutIcon->pixmap()), QColor("#101010"));
+                inspectedAbout = true;
+                dialog->accept();
+            }
+        });
+        aboutAction->trigger();
+        QVERIFY(inspectedAbout);
+
+        // Minimal light theme omitting secondary keys must derive light chrome,
+        // never retaining dark defaults.
+        writeColors(
+            "background = \"#ffffff\"\n"
+            "foreground = \"#111111\"\n"
+            "accent = \"#0055cc\"\n");
+        Theme minimalTheme(nullptr, themeDir.path());
+        QVERIFY(minimalTheme.isLight());
+        QVERIFY(minimalTheme.panel().lightnessF() > 0.8);
+        QVERIFY(minimalTheme.surface().lightnessF() > 0.8);
+        QVERIFY(minimalTheme.selection().lightnessF() > 0.6);
+
+        // Light mode syntax numbers should darken rather than wash out.
+        const auto numbers = SyntaxHighlighter::formats("const n = 42;", minimalTheme, "JavaScript");
+        bool checkedNumber = false;
+        for (const auto &range : numbers) {
+            if (range.start == 10 && range.length == 2) {
+                QVERIFY(range.format.foreground().color().lightnessF() <= minimalTheme.accent().lightnessF());
+                checkedNumber = true;
+            }
+        }
+        QVERIFY(checkedNumber);
     }
 
     void fileSafety() {

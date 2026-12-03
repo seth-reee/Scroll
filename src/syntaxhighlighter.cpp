@@ -27,10 +27,10 @@ QList<QTextLayout::FormatRange> SyntaxHighlighter::formats(const QString &text, 
     auto matches = tokens.globalMatch(text);
     while (matches.hasNext()) {
         const auto match = matches.next();
-        QColor color = theme.foreground().lighter(125);
+        QColor color = theme.isLight() ? theme.foreground().darker(125) : theme.foreground().lighter(125);
         if (match.capturedStart(1) >= 0) color = theme.accent();
         else if (match.capturedStart(2) >= 0) color = theme.mutedForeground();
-        else if (match.capturedStart(3) >= 0) color = theme.accent().lighter(120);
+        else if (match.capturedStart(3) >= 0) color = theme.isLight() ? theme.accent().darker(120) : theme.accent().lighter(120);
         QTextCharFormat format;
         format.setForeground(color);
         ranges.append({int(match.capturedStart()), int(match.capturedLength()), format});

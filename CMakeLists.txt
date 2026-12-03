@@ -16,12 +16,12 @@ add_library(editor_core STATIC
 target_include_directories(editor_core PUBLIC src)
 target_link_libraries(editor_core PUBLIC Qt6::Widgets)
 qt_add_resources(editor_core "scroll_license" PREFIX "/" FILES LICENSE)
-qt_add_executable(scroll src/main.cpp)
 set_source_files_properties(resources/scroll.png PROPERTIES QT_RESOURCE_ALIAS scroll.png)
-qt_add_resources(scroll "scroll_resources"
+qt_add_resources(editor_core "scroll_resources"
     PREFIX "/"
     FILES resources/scroll.png
 )
+qt_add_executable(scroll src/main.cpp)
 target_link_libraries(scroll PRIVATE editor_core)
 target_compile_definitions(scroll PRIVATE SCROLL_VERSION="${PROJECT_VERSION}")
 install(TARGETS scroll RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
