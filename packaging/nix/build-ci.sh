@@ -4,7 +4,7 @@ output_dir=$(realpath "${1:?Usage: build-ci.sh OUTPUT_DIRECTORY}")
 : "${PACKAGE_VERSION:?}" "${PACKAGE_SYSTEM:?}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-tar -xf "$output_dir/scroll-$PACKAGE_VERSION.tar.gz" -C "$work"
+tar -xf "$output_dir/scroll-editor-$PACKAGE_VERSION.tar.gz" -C "$work"
 cd "$work/Scroll-$PACKAGE_VERSION"
 nix build --no-update-lock-file ".#packages.$PACKAGE_SYSTEM.scroll" --out-link "$work/result" -L
 store_path=$(readlink -f "$work/result")
