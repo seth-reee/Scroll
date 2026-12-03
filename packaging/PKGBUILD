@@ -1,5 +1,5 @@
 pkgname=scroll-editor
-pkgver=0.4.2
+pkgver=0.4.3
 pkgrel=1
 pkgdesc='Lightweight Qt text editor with live Omarchy theme support'
 arch=('x86_64' 'aarch64')
@@ -13,7 +13,7 @@ makedepends=('cmake' 'ninja')
 checkdepends=('desktop-file-utils')
 options=('!debug')
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('2715b070ec7cb81919cf3cece7b82524d7468bca255829b4adc9801a132b804f')
 
 build() {
   cmake -S "$srcdir/Scroll-$pkgver" -B "build-$pkgver" -G Ninja \
