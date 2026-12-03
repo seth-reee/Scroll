@@ -154,7 +154,7 @@ void CodeEditor::applyTheme() {
     colors.setColor(QPalette::Base, m_theme->background());
     colors.setColor(QPalette::Text, m_theme->foreground());
     colors.setColor(QPalette::Highlight, m_theme->selection());
-    colors.setColor(QPalette::HighlightedText, m_theme->foreground());
+    colors.setColor(QPalette::HighlightedText, m_theme->selectionForeground());
     setPalette(colors);
     viewport()->setPalette(colors);
     for (auto &entry : m_highlighted) entry.revision = -1;

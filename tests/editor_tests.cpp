@@ -176,6 +176,29 @@ private slots:
         aboutAction->trigger();
         QVERIFY(inspectedAbout);
 
+        // Windows 2000 light theme: dark navy selection needs white text and
+        // visible borders even when lighter_background matches dark_background.
+        writeColors(
+            "mode = \"light\"\n"
+            "background = \"#ffffff\"\n"
+            "dark_background = \"#d4d0c8\"\n"
+            "lighter_background = \"#d4d0c8\"\n"
+            "foreground = \"#000000\"\n"
+            "dark_foreground = \"#808080\"\n"
+            "muted = \"#808080\"\n"
+            "accent = \"#0a246a\"\n"
+            "selection = \"#0a246a\"\n"
+            "selection_foreground = \"#ffffff\"\n");
+        TestWindow win2k;
+        win2k.show();
+        QCOMPARE(win2k.editor()->palette().color(QPalette::Base), QColor("#ffffff"));
+        QCOMPARE(win2k.palette().color(QPalette::Window), QColor("#d4d0c8"));
+        QCOMPARE(win2k.editor()->palette().color(QPalette::Highlight), QColor("#0a246a"));
+        QCOMPARE(win2k.editor()->palette().color(QPalette::HighlightedText), QColor("#ffffff"));
+        auto *win2kIcon = win2k.findChild<QLabel *>("scrollTitleIcon");
+        QVERIFY(win2kIcon);
+        QCOMPARE(opaqueSampleColor(win2kIcon->pixmap()), QColor("#000000"));
+
         // Minimal light theme omitting secondary keys must derive light chrome,
         // never retaining dark defaults.
         writeColors(

@@ -340,7 +340,8 @@ QPixmap MainWindow::themedIcon(int size) const {
 }
 
 void MainWindow::applyTheme() {
-    QPalette p = palette();
+    const QColor button = m_theme.isLight() ? m_theme.panel() : m_theme.surface();
+    QPalette p(button, m_theme.panel());
     // Match Omarchy's Qt palette convention: content/editor views sit on
     // background, and the surrounding window chrome sits on dark_background.
     p.setColor(QPalette::Window, m_theme.panel());
@@ -348,18 +349,22 @@ void MainWindow::applyTheme() {
     p.setColor(QPalette::Base, m_theme.background());
     p.setColor(QPalette::AlternateBase, m_theme.surface());
     p.setColor(QPalette::Text, m_theme.foreground());
-    p.setColor(QPalette::Button, m_theme.isLight() ? m_theme.background() : m_theme.surface());
+    p.setColor(QPalette::Button, button);
     p.setColor(QPalette::ButtonText, m_theme.foreground());
     p.setColor(QPalette::Highlight, m_theme.selection());
-    p.setColor(QPalette::HighlightedText, m_theme.foreground());
+    p.setColor(QPalette::HighlightedText, m_theme.selectionForeground());
+    p.setColor(QPalette::BrightText, m_theme.selectionForeground());
     p.setColor(QPalette::ToolTipBase, m_theme.background());
     p.setColor(QPalette::ToolTipText, m_theme.foreground());
     p.setColor(QPalette::PlaceholderText, m_theme.mutedForeground());
     p.setColor(QPalette::Link, m_theme.accent());
     p.setColor(QPalette::LinkVisited, m_theme.accent());
-    p.setColor(QPalette::Disabled, QPalette::WindowText, m_theme.mutedForeground());
-    p.setColor(QPalette::Disabled, QPalette::Text, m_theme.mutedForeground());
-    p.setColor(QPalette::Disabled, QPalette::ButtonText, m_theme.mutedForeground());
+    p.setColor(QPalette::Light, m_theme.isLight() ? m_theme.background() : m_theme.surface().lighter(135));
+    p.setColor(QPalette::Mid, m_theme.border());
+    p.setColor(QPalette::Dark, m_theme.isLight() ? m_theme.border() : m_theme.panel().darker(150));
+    p.setColor(QPalette::Disabled, QPalette::WindowText, m_theme.disabledForeground());
+    p.setColor(QPalette::Disabled, QPalette::Text, m_theme.disabledForeground());
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, m_theme.disabledForeground());
     // Popups are separate windows and do not inherit the main window's palette
     // by default. Set the application palette for menus and dialogs, including
     // editor context menus created later and popups open during a theme change.
@@ -375,18 +380,19 @@ void MainWindow::applyTheme() {
         "QPushButton:hover { border-color: %2; } QPushButton:disabled { color: %3; } "
         "QTableWidget { border: 1px solid %1; border-radius: 6px; gridline-color: %1; } "
         "QHeaderView::section { background: %4; padding: 8px; border: none; border-bottom: 1px solid %1; } "
-        "QTableWidget::item { padding: 5px; } QTableWidget::item:selected { background: %5; } "
+        "QTableWidget::item { padding: 5px; } QTableWidget::item:selected { background: %5; color: %8; } "
         "QTabBar::tab { padding: 7px 10px; border: 1px solid transparent; } "
         "QTabBar::tab:selected { background: %7; border-color: %1; border-bottom-color: %2; } "
         "QToolButton#scrollTabClose { color: %6; background: transparent; border: none; border-radius: 4px; padding: 0; font-size: 16px; } "
-        "QToolButton#scrollTabClose:hover { color: %2; background: %5; } "
+        "QToolButton#scrollTabClose:hover { color: %8; background: %5; } "
         "QMenu { border: 1px solid %1; padding: 4px; } "
         "QMenu::item { padding: 6px 24px 6px 10px; } "
-        "QMenu::item:selected { background: %5; }")
-        .arg(m_theme.surface().name(), m_theme.accent().name(),
-             m_theme.mutedForeground().name(), m_theme.surface().name(),
+        "QMenu::item:selected { background: %5; color: %8; } "
+        "QToolTip { background: %7; color: %6; border: 1px solid %1; }")
+        .arg(m_theme.border().name(), m_theme.accent().name(),
+             m_theme.disabledForeground().name(), button.name(),
              m_theme.selection().name(), m_theme.foreground().name(),
-             m_theme.background().name()));
+             m_theme.background().name(), m_theme.selectionForeground().name()));
 }
 void MainWindow::applySettings() {
     m_tabs->tabBar()->setVisible(m_settings.tabsEnabled());
